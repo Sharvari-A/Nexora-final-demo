@@ -10,27 +10,30 @@ export class AuthService {
     private jwtService: JwtService,
   ) {}
 
-  async login(email: string, password: string) {
+  async login(loginData: any) {
+    const { email, password, role } = loginData;
+
     const user = await this.usersService.findByEmail(email);
 
     if (!user) {
       throw new UnauthorizedException('Invalid credentials');
     }
 
-    const isPasswordValid = await bcrypt.compare(password, user.password);
+    const isMatch = await bcrypt.compare(password, user.password);
 
-    if (!isPasswordValid) {
+    if (!isMatch) {
       throw new UnauthorizedException('Invalid credentials');
     }
 
-    const payload = {
-      userId: user.id,
-      role: user.role,
-    };
+    // 🔴 THIS IS THE FIX
+    if (user.role !== role) {
+      throw new UnauthorizedException('Role mismatch');
+    }
+
+    const payload = { userId: user.id, role: user.role };
 
     return {
       access_token: this.jwtService.sign(payload),
-      role: user.role,
     };
   }
 }
